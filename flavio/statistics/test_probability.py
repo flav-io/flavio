@@ -192,6 +192,62 @@ class TestProbability(unittest.TestCase):
                             err = np.abs((pdf_gcp - pdf_ggcp)/pdf_gcp)
                             self.assertLess(err, 1e-3, msg=f'x={x}, pdf_gcp={pdf_gcp}, pdf_ggcp={pdf_ggcp}')
 
+    def test_general_gamma_positive(self):
+        import warnings
+        # check that GeneralGammaDistributionPositive can be instantiated
+        # and gives the same pdf as the equivalent GeneralGammaCountingProcess
+        p_ggp = GeneralGammaDistributionPositive(a=31, loc=-10, scale=1,
+                                                 gaussian_standard_deviation=5)
+        p_ggcp = GeneralGammaCountingProcess(counts_total=30,
+                                             counts_background=10,
+                                             background_std=5)
+        npt.assert_array_equal(p_ggp.x, p_ggcp.x)
+        npt.assert_array_equal(p_ggp.y, p_ggcp.y)
+        with self.assertRaisesRegex(ValueError, "^a must"):
+            GeneralGammaDistributionPositive(a=0, loc=-10, scale=1,
+                                             gaussian_standard_deviation=5)
+        with self.assertRaisesRegex(ValueError, "^loc must"):
+            GeneralGammaDistributionPositive(a=31, loc=1, scale=1,
+                                             gaussian_standard_deviation=5)
+        with self.assertRaisesRegex(ValueError, "^gaussian_standard_deviation must"):
+            GeneralGammaDistributionPositive(a=31, loc=-10, scale=1,
+                                             gaussian_standard_deviation=-1)
+        # check that invalid subclass arguments are reported in terms of
+        # the subclass arguments, not `a`, `loc`, or `gaussian_standard_deviation`
+        with self.assertRaisesRegex(ValueError, "^counts_total = counts_signal"):
+            GeneralGammaCountingProcess(counts_signal=-5, counts_background=2,
+                                        background_std=1)
+        with self.assertRaisesRegex(ValueError, "^counts_background = counts_total"):
+            GeneralGammaCountingProcess(counts_total=5, counts_signal=10,
+                                        background_std=1)
+        with self.assertRaisesRegex(ValueError, "^background_std"):
+            GeneralGammaCountingProcess(counts_total=5, counts_background=2,
+                                        background_std=-1)
+        # check that a very small background_std is set to zero, with a
+        # single warning that suggests the corresponding analytical class
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            p_ggcp = GeneralGammaCountingProcess(counts_total=30,
+                                                 counts_background=10,
+                                                 background_std=0.01)
+        self.assertEqual(len(w), 1)
+        self.assertIn("use GammaCountingProcess instead of "
+                      "GeneralGammaCountingProcess", str(w[0].message))
+        self.assertEqual(p_ggcp.background_std, 0)
+
+    def test_gamma_errors(self):
+        for cls in [GammaDistribution, GammaDistributionPositive]:
+            with self.assertRaisesRegex(ValueError, "^a must"):
+                cls(a=0, loc=-10, scale=1)
+            with self.assertRaisesRegex(ValueError, "^loc must"):
+                cls(a=31, loc=1, scale=1)
+        # check that invalid arguments are reported in terms of the
+        # counting-process arguments, not `a` or `loc`
+        with self.assertRaisesRegex(ValueError, "^counts_total = counts_signal"):
+            GammaCountingProcess(counts_signal=-5, counts_background=2)
+        with self.assertRaisesRegex(ValueError, "^counts_background = counts_total"):
+            GammaCountingProcess(counts_total=5, counts_signal=10)
+
     def test_numerical(self):
         x = np.arange(-5,7,0.01)
         y = scipy.stats.norm.pdf(x, loc=1)

@@ -582,6 +582,8 @@ class GammaDistribution(ProbabilityDistribution):
     """
 
     def __init__(self, a, loc, scale):
+        if a <= 0:
+            raise ValueError("a must be positive")
         if loc > 0:
             raise ValueError("loc must be negative or zero")
         # "frozen" scipy distribution object
@@ -645,6 +647,8 @@ class GammaDistributionPositive(ProbabilityDistribution):
     """
 
     def __init__(self, a, loc, scale):
+        if a <= 0:
+            raise ValueError("a must be positive")
         if loc > 0:
             raise ValueError("loc must be negative or zero")
         # "frozen" scipy distribution object (without restricting x>0!)
@@ -779,6 +783,8 @@ class GammaCountingProcess(GammaDistributionPositive):
             raise ValueError("Of the three parameters `counts_total`, `counts_background`, and `counts_signal`, two must be specified")
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
+            if self.counts_background < 0:
+                raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -787,8 +793,12 @@ class GammaCountingProcess(GammaDistributionPositive):
             self.counts_signal = counts_signal
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
+            if self.counts_total < 0:
+                raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
+        # the checks above ensure that the `a` and `loc` checks in
+        # `super().__init__` pass
         super().__init__(
             a = self.counts_total + 1,
             loc = -self.counts_background * self.scale_factor,
@@ -1023,18 +1033,26 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
         `GammaDistributionPositive`, which is equivalent but analytical rather than
         numerical.
         """
+        if a <= 0:
+            raise ValueError("a must be positive")
         if loc > 0:
             raise ValueError("loc must be negative or zero")
+        if gaussian_standard_deviation < 0:
+            raise ValueError("gaussian_standard_deviation must be positive or zero")
         self.a = a
         self.loc = loc
         self.scale = scale
         self.gaussian_standard_deviation = gaussian_standard_deviation
-        if self.gaussian_standard_deviation/np.sqrt(self.counts_total+1) < 1/100:
+        if self.gaussian_standard_deviation/np.sqrt(self.a) < 1/100:
             self.gaussian_standard_deviation = 0
-            warnings.warn("For vanishing or very small Gaussian standard deviation, "
-                          "it is safer to use GammaDistributionPositive instead of "
-                          "GeneralGammaDistributionPositive to avoid numerical "
-                          "instability.")
+            self._warn_small_gaussian_standard_deviation()
+
+    def _warn_small_gaussian_standard_deviation(self):
+        # overridden in subclasses to suggest the corresponding analytical class
+        warnings.warn("For vanishing or very small Gaussian standard deviation, "
+                      "it is safer to use GammaDistributionPositive instead of "
+                      "GeneralGammaDistributionPositive to avoid numerical "
+                      "instability.")
 
     def __getattr__(self, name):
         # Python only calls `__getattr__` if normal attribute lookup fails.
@@ -1150,6 +1168,8 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
             raise ValueError("Of the three parameters `counts_total`, `counts_background`, and `counts_signal`, two must be specified")
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
+            if self.counts_background < 0:
+                raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -1158,21 +1178,26 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
             self.counts_signal = counts_signal
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
+            if self.counts_total < 0:
+                raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
-        self.background_std = background_std
-        if self.background_std/np.sqrt(self.counts_total+1) < 1/100:
-            self.background_std = 0
-            warnings.warn("For vanishing or very small background standard "
-                          "deviation, it is safer to use GammaCountingProcess "
-                          "instead of GeneralGammaCountingProcess to avoid "
-                          "numerical instability.")
+        # the checks above ensure that the `a`, `loc`, and
+        # `gaussian_standard_deviation` checks in `super().__init__` pass
         super().__init__(
             a = self.counts_total + 1,
             loc = -self.counts_background * self.scale_factor,
             scale = self.scale_factor,
-            gaussian_standard_deviation = self.background_std
+            gaussian_standard_deviation = background_std
         )
+        # set to zero by `super().__init__` if very small
+        self.background_std = self.gaussian_standard_deviation
+
+    def _warn_small_gaussian_standard_deviation(self):
+        warnings.warn("For vanishing or very small background standard "
+                      "deviation, it is safer to use GammaCountingProcess "
+                      "instead of GeneralGammaCountingProcess to avoid "
+                      "numerical instability.")
 
     def __repr__(self):
         return ('flavio.statistics.probability.GeneralGammaCountingProcess'
