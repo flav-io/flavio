@@ -784,7 +784,10 @@ class GammaCountingProcess(GammaDistributionPositive):
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
             if self.counts_background < 0:
-                raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
+                if abs(self.counts_background/(counts_total if counts_total != 0 else 1)) <= 1e-15:
+                    self.counts_background = 0
+                else:
+                    raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -794,7 +797,10 @@ class GammaCountingProcess(GammaDistributionPositive):
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
             if self.counts_total < 0:
-                raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
+                if abs(self.counts_total/(counts_background if counts_background != 0 else 1)) <= 1e-15:
+                    self.counts_total = 0
+                else:
+                    raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
         # the checks above ensure that the `a` and `loc` checks in
@@ -1175,7 +1181,10 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
             if not self.counts_background >= 0:
-                raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
+                if abs(self.counts_background/(counts_total if counts_total != 0 else 1)) <= 1e-15:
+                    self.counts_background = 0
+                else:
+                    raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -1185,7 +1194,10 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
             if not self.counts_total >= 0:
-                raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
+                if abs(self.counts_total/(counts_background if counts_background != 0 else 1)) <= 1e-15:
+                    self.counts_total = 0
+                else:
+                    raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
         # the checks above ensure that the `a`, `loc`, `scale`, and

@@ -266,6 +266,13 @@ class TestProbability(unittest.TestCase):
             GammaCountingProcess(counts_signal=-5, counts_background=2)
         with self.assertRaisesRegex(ValueError, "^counts_background = counts_total"):
             GammaCountingProcess(counts_total=5, counts_signal=10)
+        # check that rounding errors in the derived counts are allowed
+        for cls, kwargs in [(GammaCountingProcess, {}),
+                            (GeneralGammaCountingProcess, dict(background_std=1))]:
+            p = cls(counts_signal=-(0.1+0.2), counts_background=0.3, **kwargs)
+            self.assertEqual(p.counts_total, 0)
+            p = cls(counts_total=0.3, counts_signal=0.1+0.2, **kwargs)
+            self.assertEqual(p.counts_background, 0)
 
     def test_numerical(self):
         x = np.arange(-5,7,0.01)
