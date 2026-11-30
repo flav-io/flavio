@@ -168,6 +168,17 @@ class TestProbability(unittest.TestCase):
             GeneralGammaUpperLimit(counts_total=10000, counts_background=10000,
                             limit=3., confidence_level=0.95,
                             background_std=1)
+        # check that invalid and NaN limits and confidence levels are
+        # reported as such
+        nan = float('nan')
+        valid = dict(counts_total=30, counts_background=10, background_std=5,
+                     limit=2e-5, confidence_level=0.68)
+        for kwargs, msg in [(dict(limit=0), "^The upper limit"),
+                            (dict(limit=nan), "^The upper limit"),
+                            (dict(confidence_level=1.5), "^Confidence level"),
+                            (dict(confidence_level=nan), "^Confidence level")]:
+            with self.assertRaisesRegex(ValueError, msg):
+                GeneralGammaUpperLimit(**{**valid, **kwargs})
 
     def test_counting_process(self):
         # check that GeneralGammaCountingProcess with background_std set to 0
@@ -203,26 +214,34 @@ class TestProbability(unittest.TestCase):
                                              background_std=5)
         npt.assert_array_equal(p_ggp.x, p_ggcp.x)
         npt.assert_array_equal(p_ggp.y, p_ggcp.y)
-        with self.assertRaisesRegex(ValueError, "^a must"):
-            GeneralGammaDistributionPositive(a=0, loc=-10, scale=1,
-                                             gaussian_standard_deviation=5)
-        with self.assertRaisesRegex(ValueError, "^loc must"):
-            GeneralGammaDistributionPositive(a=31, loc=1, scale=1,
-                                             gaussian_standard_deviation=5)
-        with self.assertRaisesRegex(ValueError, "^gaussian_standard_deviation must"):
-            GeneralGammaDistributionPositive(a=31, loc=-10, scale=1,
-                                             gaussian_standard_deviation=-1)
+        # check that invalid and NaN arguments raise an error at construction,
+        # not only when the PDF is computed on first use
+        nan = float('nan')
+        valid = dict(a=31, loc=-10, scale=1, gaussian_standard_deviation=5)
+        for arg, invalid in [('a', 0), ('loc', 1), ('scale', 0),
+                             ('gaussian_standard_deviation', -1)]:
+            for value in [invalid, nan]:
+                with self.assertRaisesRegex(ValueError, f"^{arg} must"):
+                    GeneralGammaDistributionPositive(**{**valid, arg: value})
         # check that invalid subclass arguments are reported in terms of
-        # the subclass arguments, not `a`, `loc`, or `gaussian_standard_deviation`
-        with self.assertRaisesRegex(ValueError, "^counts_total = counts_signal"):
-            GeneralGammaCountingProcess(counts_signal=-5, counts_background=2,
-                                        background_std=1)
-        with self.assertRaisesRegex(ValueError, "^counts_background = counts_total"):
-            GeneralGammaCountingProcess(counts_total=5, counts_signal=10,
-                                        background_std=1)
-        with self.assertRaisesRegex(ValueError, "^background_std"):
-            GeneralGammaCountingProcess(counts_total=5, counts_background=2,
-                                        background_std=-1)
+        # the subclass arguments, not `a`, `loc`, `scale`, or
+        # `gaussian_standard_deviation`
+        valid = dict(counts_total=5, counts_background=2, background_std=1)
+        for kwargs, msg in [
+                (dict(scale_factor=0), "^Scale factor"),
+                (dict(scale_factor=nan), "^Scale factor"),
+                (dict(counts_total=nan), "^counts_total should"),
+                (dict(counts_background=nan), "^counts_background should"),
+                (dict(background_std=-1), "^background_std"),
+                (dict(background_std=nan), "^background_std"),
+                (dict(counts_signal=nan), "^The relation"),
+                (dict(counts_total=None, counts_signal=-5), "^counts_total = counts_signal"),
+                (dict(counts_total=None, counts_signal=nan), "^counts_total = counts_signal"),
+                (dict(counts_background=None, counts_signal=10), "^counts_background = counts_total"),
+                (dict(counts_background=None, counts_signal=nan), "^counts_background = counts_total"),
+                ]:
+            with self.assertRaisesRegex(ValueError, msg):
+                GeneralGammaCountingProcess(**{**valid, **kwargs})
         # check that a very small background_std is set to zero, with a
         # single warning that suggests the corresponding analytical class
         with warnings.catch_warnings(record=True) as w:

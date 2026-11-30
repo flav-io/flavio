@@ -557,7 +557,7 @@ class GaussianUpperLimit(HalfNormalDistribution):
           0 and 1.
         """
         if confidence_level > 1 or confidence_level < 0:
-            raise ValueError("Confidence level should be between 0 und 1")
+            raise ValueError("Confidence level should be between 0 and 1")
         if limit <= 0:
             raise ValueError("The upper limit should be a positive number")
         super().__init__(central_value=0,
@@ -839,7 +839,7 @@ class GammaUpperLimit(GammaCountingProcess):
         - `counts_signal`: mean observed number of signal events
         """
         if confidence_level > 1 or confidence_level < 0:
-            raise ValueError("Confidence level should be between 0 und 1")
+            raise ValueError("Confidence level should be between 0 and 1")
         if limit <= 0:
             raise ValueError("The upper limit should be a positive number")
         self.limit = limit
@@ -1033,11 +1033,15 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
         `GammaDistributionPositive`, which is equivalent but analytical rather than
         numerical.
         """
-        if a <= 0:
+        # the checks are written such that NaN fails them, since otherwise
+        # NaN would only cause an error when the PDF is computed on first use
+        if not a > 0:
             raise ValueError("a must be positive")
-        if loc > 0:
+        if not loc <= 0:
             raise ValueError("loc must be negative or zero")
-        if gaussian_standard_deviation < 0:
+        if not scale > 0:
+            raise ValueError("scale must be positive")
+        if not gaussian_standard_deviation >= 0:
             raise ValueError("gaussian_standard_deviation must be positive or zero")
         self.a = a
         self.loc = loc
@@ -1151,24 +1155,26 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
         `GammaCountingProcess`, which is equivalent but analytical rather than
         numerical.
         """
-        if scale_factor <= 0:
+        # the checks are written such that NaN fails them, since otherwise
+        # NaN would only cause an error when the PDF is computed on first use
+        if not scale_factor > 0:
             raise ValueError("Scale factor should be positive")
         self.scale_factor = scale_factor
-        if counts_total is not None and counts_total < 0:
+        if counts_total is not None and not counts_total >= 0:
             raise ValueError("counts_total should be a positive number, zero, or None")
-        if counts_background is not None and counts_background < 0:
+        if counts_background is not None and not counts_background >= 0:
             raise ValueError("counts_background should be a positive number, zero, or None")
-        if background_std < 0:
+        if not background_std >= 0:
             raise ValueError("background_std should be a positive number")
         if [counts_total, counts_signal, counts_background].count(None) == 0:
             # if all three are specified, check the relation holds!
-            if abs((counts_total - counts_background - counts_signal)/(counts_total if counts_total != 0 else 1)) > 1e-15:
+            if not abs((counts_total - counts_background - counts_signal)/(counts_total if counts_total != 0 else 1)) <= 1e-15:
                 raise ValueError("The relation `counts_total = counts_signal + counts_background` is not satisfied")
         if [counts_total, counts_signal, counts_background].count(None) > 1:
             raise ValueError("Of the three parameters `counts_total`, `counts_background`, and `counts_signal`, two must be specified")
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
-            if self.counts_background < 0:
+            if not self.counts_background >= 0:
                 raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
@@ -1178,11 +1184,11 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
             self.counts_signal = counts_signal
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
-            if self.counts_total < 0:
+            if not self.counts_total >= 0:
                 raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
-        # the checks above ensure that the `a`, `loc`, and
+        # the checks above ensure that the `a`, `loc`, `scale`, and
         # `gaussian_standard_deviation` checks in `super().__init__` pass
         super().__init__(
             a = self.counts_total + 1,
@@ -1257,6 +1263,11 @@ class GeneralGammaUpperLimit(GeneralGammaCountingProcess):
         `GammaUpperLimit`, which is equivalent but analytical rather than
         numerical.
         """
+        # the checks are written such that NaN fails them
+        if not 0 <= confidence_level <= 1:
+            raise ValueError("Confidence level should be between 0 and 1")
+        if not limit > 0:
+            raise ValueError("The upper limit should be a positive number")
         if background_variance is not None:
             warnings.warn(f'The argument `background_variance` is deprecated. Use `background_std` instead.', DeprecationWarning, stacklevel=2)
             if background_std is not None and background_std != background_variance:
