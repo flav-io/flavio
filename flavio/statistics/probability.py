@@ -452,20 +452,14 @@ class AsymmetricNormalDistribution(ProbabilityDistribution):
             x = abs(np.random.normal(0, self.left_deviation))
             return self.central_value - x
 
-    def _logpdf(self, x):
-        # values of the PDF at the central value
-        if x < self.central_value:
-            # left-hand side: scale factor
-            r = 2 * self.p_right / (self.p_left + self.p_right)
-            return math.log(r) + normal_logpdf(x, self.central_value, self.left_deviation)
-        else:
-            # left-hand side: scale factor
-            r = 2 * self.p_left / (self.p_left + self.p_right)
-            return math.log(r) + normal_logpdf(x, self.central_value, self.right_deviation)
-
     def logpdf(self, x):
-        _lpvect = np.vectorize(self._logpdf)
-        return _lpvect(x)
+        x = np.asarray(x, dtype=float)
+        log_r_left = math.log(2 * self.p_right / (self.p_left + self.p_right))
+        log_r_right = math.log(2 * self.p_left / (self.p_left + self.p_right))
+        return np.where(
+            x < self.central_value,
+            log_r_left + normal_logpdf(x, self.central_value, self.left_deviation),
+            log_r_right + normal_logpdf(x, self.central_value, self.right_deviation))
 
     def get_error_left(self, nsigma=1, **kwargs):
         """Return the lower error"""
@@ -566,7 +560,7 @@ class GaussianUpperLimit(HalfNormalDistribution):
           0 and 1.
         """
         if confidence_level > 1 or confidence_level < 0:
-            raise ValueError("Confidence level should be between 0 und 1")
+            raise ValueError("Confidence level should be between 0 and 1")
         if limit <= 0:
             raise ValueError("The upper limit should be a positive number")
         super().__init__(central_value=0,
@@ -591,6 +585,8 @@ class GammaDistribution(ProbabilityDistribution):
     """
 
     def __init__(self, a, loc, scale):
+        if a <= 0:
+            raise ValueError("a must be positive")
         if loc > 0:
             raise ValueError("loc must be negative or zero")
         # "frozen" scipy distribution object
@@ -654,6 +650,8 @@ class GammaDistributionPositive(ProbabilityDistribution):
     """
 
     def __init__(self, a, loc, scale):
+        if a <= 0:
+            raise ValueError("a must be positive")
         if loc > 0:
             raise ValueError("loc must be negative or zero")
         # "frozen" scipy distribution object (without restricting x>0!)
@@ -790,6 +788,11 @@ class GammaCountingProcess(GammaDistributionPositive):
             raise ValueError("Of the three parameters `counts_total`, `counts_background`, and `counts_signal`, two must be specified")
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
+            if self.counts_background < 0:
+                if abs(self.counts_background/(counts_total if counts_total != 0 else 1)) <= 1e-15:
+                    self.counts_background = 0
+                else:
+                    raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -798,8 +801,15 @@ class GammaCountingProcess(GammaDistributionPositive):
             self.counts_signal = counts_signal
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
+            if self.counts_total < 0:
+                if abs(self.counts_total/(counts_background if counts_background != 0 else 1)) <= 1e-15:
+                    self.counts_total = 0
+                else:
+                    raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
+        # the checks above ensure that the `a` and `loc` checks in
+        # `super().__init__` pass
         super().__init__(
             a = self.counts_total + 1,
             loc = -self.counts_background * self.scale_factor,
@@ -840,7 +850,7 @@ class GammaUpperLimit(GammaCountingProcess):
         - `counts_signal`: mean observed number of signal events
         """
         if confidence_level > 1 or confidence_level < 0:
-            raise ValueError("Confidence level should be between 0 und 1")
+            raise ValueError("Confidence level should be between 0 and 1")
         if limit <= 0:
             raise ValueError("The upper limit should be a positive number")
         self.limit = limit
@@ -1012,7 +1022,15 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
     distribution obtained from the convolution of a normal distribution
     (with the Gaussian standard deviation) and a gamma distribution, restricted to
     positive values. Note that the convolution is done before applying the scale factor
+
+    The numerical PDF is only computed when it is first needed, since this
+    is expensive.
     """
+
+    # attributes set by `NumericalDistribution.__init__`, computed lazily
+    _lazy_attributes = frozenset({'x', 'y', 'y_norm', 'central_value',
+                                  'support', 'pdf_interp', 'ppf_interp',
+                                  'cdf_interp'})
 
     def __init__(self, *, a, loc, scale, gaussian_standard_deviation):
         r"""Initialize the distribution.
@@ -1026,20 +1044,40 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
         `GammaDistributionPositive`, which is equivalent but analytical rather than
         numerical.
         """
-        if loc > 0:
+        # the checks are written such that NaN fails them, since otherwise
+        # NaN would only cause an error when the PDF is computed on first use
+        if not a > 0:
+            raise ValueError("a must be positive")
+        if not loc <= 0:
             raise ValueError("loc must be negative or zero")
+        if not scale > 0:
+            raise ValueError("scale must be positive")
+        if not gaussian_standard_deviation >= 0:
+            raise ValueError("gaussian_standard_deviation must be positive or zero")
         self.a = a
         self.loc = loc
         self.scale = scale
         self.gaussian_standard_deviation = gaussian_standard_deviation
-        x, y = self._get_xy()
-        if self.gaussian_standard_deviation/np.sqrt(self.counts_total+1) < 1/100:
+        if self.gaussian_standard_deviation/np.sqrt(self.a) < 1/100:
             self.gaussian_standard_deviation = 0
-            warnings.warn("For vanishing or very small Gaussian standard deviation, "
-                          "it is safer to use GammaDistributionPositive instead of "
-                          "GeneralGammaDistributionPositive to avoid numerical "
-                          "instability.")
-        super().__init__(x=x, y=y)
+            self._warn_small_gaussian_standard_deviation()
+
+    def _warn_small_gaussian_standard_deviation(self):
+        # overridden in subclasses to suggest the corresponding analytical class
+        warnings.warn("For vanishing or very small Gaussian standard deviation, "
+                      "it is safer to use GammaDistributionPositive instead of "
+                      "GeneralGammaDistributionPositive to avoid numerical "
+                      "instability.")
+
+    def __getattr__(self, name):
+        # Python only calls `__getattr__` if normal attribute lookup fails.
+        # `NumericalDistribution.__init__` sets all lazy attributes on the
+        # instance, so the PDF is computed only once, on first access.
+        if name in self._lazy_attributes and 'gaussian_standard_deviation' in self.__dict__:
+            x, y = self._get_xy()
+            NumericalDistribution.__init__(self, x=x, y=y)
+            return self.__dict__[name]
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     def __repr__(self):
         return ('flavio.statistics.probability.GeneralGammaDistributionPositive'
@@ -1128,23 +1166,30 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
         `GammaCountingProcess`, which is equivalent but analytical rather than
         numerical.
         """
-        if scale_factor <= 0:
+        # the checks are written such that NaN fails them, since otherwise
+        # NaN would only cause an error when the PDF is computed on first use
+        if not scale_factor > 0:
             raise ValueError("Scale factor should be positive")
         self.scale_factor = scale_factor
-        if counts_total is not None and counts_total < 0:
+        if counts_total is not None and not counts_total >= 0:
             raise ValueError("counts_total should be a positive number, zero, or None")
-        if counts_background is not None and counts_background < 0:
+        if counts_background is not None and not counts_background >= 0:
             raise ValueError("counts_background should be a positive number, zero, or None")
-        if background_std < 0:
+        if not background_std >= 0:
             raise ValueError("background_std should be a positive number")
         if [counts_total, counts_signal, counts_background].count(None) == 0:
             # if all three are specified, check the relation holds!
-            if abs((counts_total - counts_background - counts_signal)/(counts_total if counts_total != 0 else 1)) > 1e-15:
+            if not abs((counts_total - counts_background - counts_signal)/(counts_total if counts_total != 0 else 1)) <= 1e-15:
                 raise ValueError("The relation `counts_total = counts_signal + counts_background` is not satisfied")
         if [counts_total, counts_signal, counts_background].count(None) > 1:
             raise ValueError("Of the three parameters `counts_total`, `counts_background`, and `counts_signal`, two must be specified")
         if counts_background is None:
             self.counts_background = counts_total - counts_signal
+            if not self.counts_background >= 0:
+                if abs(self.counts_background/(counts_total if counts_total != 0 else 1)) <= 1e-15:
+                    self.counts_background = 0
+                else:
+                    raise ValueError("counts_background = counts_total - counts_signal should be a positive number or zero")
         else:
             self.counts_background = counts_background
         if counts_signal is None:
@@ -1153,21 +1198,29 @@ class GeneralGammaCountingProcess(GeneralGammaDistributionPositive):
             self.counts_signal = counts_signal
         if counts_total is None:
             self.counts_total = counts_signal + counts_background
+            if not self.counts_total >= 0:
+                if abs(self.counts_total/(counts_background if counts_background != 0 else 1)) <= 1e-15:
+                    self.counts_total = 0
+                else:
+                    raise ValueError("counts_total = counts_signal + counts_background should be a positive number or zero")
         else:
             self.counts_total = counts_total
-        self.background_std = background_std
-        if self.background_std/np.sqrt(self.counts_total+1) < 1/100:
-            self.background_std = 0
-            warnings.warn("For vanishing or very small background standard "
-                          "deviation, it is safer to use GammaCountingProcess "
-                          "instead of GeneralGammaCountingProcess to avoid "
-                          "numerical instability.")
+        # the checks above ensure that the `a`, `loc`, `scale`, and
+        # `gaussian_standard_deviation` checks in `super().__init__` pass
         super().__init__(
             a = self.counts_total + 1,
             loc = -self.counts_background * self.scale_factor,
             scale = self.scale_factor,
             gaussian_standard_deviation = background_std
         )
+        # set to zero by `super().__init__` if very small
+        self.background_std = self.gaussian_standard_deviation
+
+    def _warn_small_gaussian_standard_deviation(self):
+        warnings.warn("For vanishing or very small background standard "
+                      "deviation, it is safer to use GammaCountingProcess "
+                      "instead of GeneralGammaCountingProcess to avoid "
+                      "numerical instability.")
 
     def __repr__(self):
         return ('flavio.statistics.probability.GeneralGammaCountingProcess'
@@ -1227,6 +1280,11 @@ class GeneralGammaUpperLimit(GeneralGammaCountingProcess):
         `GammaUpperLimit`, which is equivalent but analytical rather than
         numerical.
         """
+        # the checks are written such that NaN fails them
+        if not 0 <= confidence_level <= 1:
+            raise ValueError("Confidence level should be between 0 and 1")
+        if not limit > 0:
+            raise ValueError("The upper limit should be a positive number")
         if background_variance is not None:
             warnings.warn('The argument `background_variance` is deprecated. Use `background_std` instead.', DeprecationWarning, stacklevel=2)
             if background_std is not None and background_std != background_variance:
@@ -1655,6 +1713,10 @@ def convolve_distributions(probability_distributions, central_values='same'):
     """
     if central_values not in ['same', 'sum']:
         raise ValueError("central_values must be either 'same' or 'sum'")
+    # if there's just one: return it immediately (without accessing
+    # attributes, which could trigger the computation of a lazy distribution)
+    if len(probability_distributions) == 1:
+        return probability_distributions[0]
     def dim(x):
         # 1 for floats and length for arrays
         try:
