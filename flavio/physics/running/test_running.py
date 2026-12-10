@@ -106,3 +106,9 @@ class TestRunning(unittest.TestCase):
                                delta=0.025)
         # just check this doesn't raise
         get_f_perp(par, 'phi', 100, nf_out=6)
+
+    def test_get_wilson(self):
+        par = flavio.default_parameters.get_central_all()
+        derivative = make_wilson_rge_derivative(lambda nf, a_s, a_e: np.zeros((1, 1)))
+        c_out = get_wilson(par, [1+0.5j], derivative, 4.8, 10.)
+        np.testing.assert_allclose(c_out, [1+0.5j])
