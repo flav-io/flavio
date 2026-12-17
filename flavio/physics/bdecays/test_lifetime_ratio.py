@@ -9,8 +9,12 @@ wc_sm = flavio.WilsonCoefficients()
 
 class TestTauBpoBd(unittest.TestCase):
     def test_bag_params(self):
-        flavio_bag_params = lifetime_ratio.run_lifetime_bag_parameters(par, 4.5)
-        # These are the results at 4.5 GeV directly from Maria Laura Piscopo
+        # These are the results at 4.5 GeV directly from Maria Laura Piscopo.
+        # They agree with flavio for alpha_s(M_Z) = 0.1184, the default when
+        # they were added.
+        par_mlp = par.copy()
+        par_mlp['alpha_s'] = 0.1184
+        flavio_bag_params = lifetime_ratio.run_lifetime_bag_parameters(par_mlp, 4.5)
         MLP_results = {
             "bag_lifetime_B1qtilde":  1.0080976022,
             "bag_lifetime_B2qtilde":  1.0012180386,
@@ -29,7 +33,7 @@ class TestTauBpoBd(unittest.TestCase):
             self.assertAlmostEqual(flavio_bag_params[bag_param], MLP_results[bag_param])
 
     def test_sm(self):
-        self.assertAlmostEqual(flavio.sm_prediction("tau_B+/tau_Bd"), 1.08381512025)
+        self.assertAlmostEqual(flavio.sm_prediction("tau_B+/tau_Bd"), 1.08377790232)
         self.assertAlmostEqual(flavio.sm_uncertainty("tau_B+/tau_Bd", N=1000), 0.016, delta=0.002)
 
     def test_A_WE_cu(self):
@@ -137,11 +141,11 @@ class TestTauBpoBd(unittest.TestCase):
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bcud": 1}, scale=4.5)
-        self.assertAlmostEqual(1e15 * lifetime_ratio.weak_exchange(wc, par, "B0"), 3.03737037, places=6)
+        self.assertAlmostEqual(1e15 * lifetime_ratio.weak_exchange(wc, par, "B0"), 3.03860541, places=6)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcud": 1}, scale=4.5)
-        self.assertAlmostEqual(1e15 * lifetime_ratio.weak_exchange(wc, par, "B0"), 9.79357780, places=5)
+        self.assertAlmostEqual(1e15 * lifetime_ratio.weak_exchange(wc, par, "B0"), 9.79355795, places=5)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcus": 1}, scale=4.5)
@@ -153,69 +157,69 @@ class TestTauBpoBd(unittest.TestCase):
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bcud": 1}, scale=4.5)
-        self.assertAlmostEqual(1e14 * lifetime_ratio.pauli_interference(wc, par, "B+"), 2.82498184, places=6)
+        self.assertAlmostEqual(1e14 * lifetime_ratio.pauli_interference(wc, par, "B+"), 2.82630500, places=6)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bcus": 1}, scale=4.5)
-        self.assertAlmostEqual(1e14 * lifetime_ratio.pauli_interference(wc, par, "B+"), 0.1503610648, places=6)
+        self.assertAlmostEqual(1e14 * lifetime_ratio.pauli_interference(wc, par, "B+"), 0.1504314908, places=6)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcud": 1}, scale=4.5)
-        self.assertAlmostEqual(1e13 * lifetime_ratio.pauli_interference(wc, par, "B+"), 1.38772947, places=6)
+        self.assertAlmostEqual(1e13 * lifetime_ratio.pauli_interference(wc, par, "B+"), 1.38713784, places=6)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcus": 1}, scale=4.5)
         Vud = flavio.physics.ckm.get_ckm(par)[0,0]
         Vus = flavio.physics.ckm.get_ckm(par)[0,1]
-        self.assertAlmostEqual(1e13 * lifetime_ratio.pauli_interference(wc, par, "B+"), 1.38772947 * (Vus / Vud) ** 2, places=6)
+        self.assertAlmostEqual(1e13 * lifetime_ratio.pauli_interference(wc, par, "B+"), 1.38713784 * (Vus / Vud) ** 2, places=6)
 
     def test_NP_bcud(self):
         # Test SM and BSM contributions from bcud operators
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bcud": -2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.011570648)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.011573554)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.013, delta=0.002)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcud": 3}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 0.008529158, places=6)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 0.008907549, places=6)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.082, delta=0.006)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVRLt_bcud": -0.15, "CSLL_bcud": 0.2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.113064628)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.113015020)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
 
     def test_NP_bcus(self):
         # Test SM and BSM contributions from bcus operators
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bcus": -2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.079840435)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.079805366)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bcus": 3}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.017254016)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.017238938)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.019, delta=0.002)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVRLt_bcus": -0.15, "CSLL_bcus": 0.2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.083497024)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.083459912)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
 
     def test_NP_dbcc(self):
         # Test SM and BSM contributions from bdcc operators
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLL_bdcc": -2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.084098278)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.084061017)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVLLt_bdcc": 3}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.102661410)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.102622929)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
 
         wc = flavio.WilsonCoefficients()
         wc.set_initial({"CVRLt_bdcc": -0.15, "CSLL_bdcc": 0.2}, scale=4.5)
-        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.085434034)
+        self.assertAlmostEqual(flavio.np_prediction("tau_B+/tau_Bd", wc), 1.085396050)
         self.assertAlmostEqual(flavio.np_uncertainty("tau_B+/tau_Bd", wc, N=1000), 0.016, delta=0.002)
