@@ -1781,6 +1781,9 @@ Omegahat_eff:
 epsp a:
   tex: $a$
   description: Parameter for isospin breaking corrections to $\epsilon\'/\epsilon$
+delta_epsp_SM:
+  tex: $\delta_{\epsilon\'}^\text{SM}$
+  description: Quantity parametrizing the uncertainty of the SM prediction of $\epsilon\'/\epsilon$ due to higher-order corrections to the Wilson coefficients
 ReA0(K->pipi):
   tex: $\text{Re}A_0$
   description: Real part of the $K\to(\pi\pi)_{I=0}$ isospin amplitude from experiment

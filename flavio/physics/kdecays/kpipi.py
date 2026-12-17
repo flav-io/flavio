@@ -6,7 +6,7 @@ from flavio.classes import Prediction, Observable
 from flavio.config import config
 from flavio.physics import ckm
 from flavio.physics.kdecays.wilsoncoefficients import wilsoncoefficients_sm_fourquark
-from math import sqrt
+from math import sqrt, pi
 
 
 
@@ -17,8 +17,20 @@ def Kpipi_matrixelements_SM(par, scale):
     Returns a dictionary with keys 0 and 2 corresponding to the $\Delta I=1/2$
     and 3/2 matrix elements, respectively, and values being again dictionaries
     with the keys being the operator index and the value being the matrix
-    element in units of GeV³, using the same normalization as in
-    arXiv:1502.00263."""
+    element in units of GeV³ in the $\overline{\text{MS}}$-NDR scheme, using
+    the normalization $h=1$ (cf. arXiv:2005.05978).
+
+    The independent matrix elements are parameters; the remaining ones follow
+    from isospin and Fierz relations. In NDR, the Fierz relation between
+    $Q_4$ and $Q_{1,2,3}$ receives a one-loop evanescent contribution
+    (arXiv:1104.4948),
+    $\langle Q_4\rangle = \langle Q_2\rangle - \langle Q_1\rangle
+    + \langle Q_3\rangle - \frac{\alpha_s}{4\pi}\langle Q_p\rangle$
+    with $Q_p = Q_4 + Q_6 - (Q_3 + Q_5)/3$, which enters $\langle Q_2\rangle_0$
+    and $\langle Q_{10}\rangle_0$."""
+    flavio.citations.register("Abbott:2020hxn")
+    flavio.citations.register("Blum:2015ywa")
+    flavio.citations.register("Lehner:2011fz")
     M0 = {}
     M2 = {}
     for i in [3, 4, 5, 6, 7, 8, 9]:
@@ -28,9 +40,13 @@ def Kpipi_matrixelements_SM(par, scale):
     # Exact relations
     for i in [3, 4, 5, 6]:
         M2[str(i)] = 0
+    # one-loop evanescent term in the NDR Fierz relation for Q4 (vanishes for I=2)
+    alpha_s = flavio.physics.running.running.get_alpha_s(par, scale, nf_out=3)
+    Qp = M0['4'] + M0['6'] - (M0['3'] + M0['5']) / 3
+    evanescent = alpha_s / (4 * pi) * Qp
     M0['1'] = 1 / 3 * (M0['3'] + 2 * M0['9'])
-    M0['2'] = 1 / 3 * (-2 * M0['3'] + 3 * M0['4'] + 2 * M0['9'])
-    M0['10'] = -M0['3'] + M0['4'] + M0['9']
+    M0['2'] = 1 / 3 * (-2 * M0['3'] + 3 * M0['4'] + 2 * M0['9']) + evanescent
+    M0['10'] = -M0['3'] + M0['4'] + M0['9'] + evanescent
     M2['1'] = 2 / 3 * M2['9']
     M2['2'] = M2['1']
     M2['10'] = M2['9']
@@ -44,8 +60,8 @@ def Kpipi_matrixelements_NP(par, scale):
     Returns a dictionary with keys 0 and 2 corresponding to the $\Delta I=1/2$
     and 3/2 matrix elements, respectively, and values being again dictionaries
     with the keys being the operator name and the value being the matrix
-    element in units of GeV³, using the same normalization as in
-    arXiv:1502.00263."""
+    element in units of GeV³, using the normalization $h=1$ as in
+    arXiv:1807.01709 and arXiv:1803.08052 (cf. `Kpipi_matrixelements_SM`)."""
     MSM = Kpipi_matrixelements_SM(par, scale)
     M = {0: {}, 2: {}}
     ms = flavio.physics.running.running.get_ms(par, scale, nf_out=3)
@@ -144,12 +160,15 @@ def epsprime_SM(par):
     r"""Compute the SM contribution to $\epsilon'/\epsilon$, including
     isospin breaking corrections."""
     a = par['epsp a']
-    A = Kpipi_amplitudes_SM(par)
+    # The isospin breaking correction (1 - Omegahat_eff) only applies to the
+    # QCD penguin contribution to Im A0: the electroweak penguin contribution
+    # is rescaled by 1 / (a * (1 - Omegahat_eff)), eq. (18) of arXiv:1507.06345
+    A = Kpipi_amplitudes_SM(par, scale_ImA0EW=True)
     ImA0 = A[0].imag
     ImA2 = A[2].imag
     ReA0 = par['ReA0(K->pipi)']
     ReA2 = par['ReA2(K->pipi)']
-     # eq. (19) of arXiv:1507.06345
+    # eq. (19) of arXiv:1507.06345
     flavio.citations.register("Buras:2015yba")
     return (-par['omega+'] / (sqrt(2) * par['eps_K'])
             * (ImA0 / ReA0 * (1 - par['Omegahat_eff'])
