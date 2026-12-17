@@ -5,21 +5,29 @@ import flavio
 from flavio.physics import ckm
 
 
-# Table 1 of 1507.06345: Wilson coefficients at 1.3 GeV
-# for alpha_s = [0.1179, 0.1185, 0.1191]
-_yz = [[-0.4036, -0.4092, -0.4150],
-[1.2084, 1.2120, 1.2157],
-[0.0275, 0.0280, 0.0285],
-[-0.0555, -0.0563, -0.0571],
-[0.0054, 0.0052, 0.0050],
-[-0.0849, -0.0867, -0.0887],
-[-0.0404, -0.0403, -0.0402],
-[0.1207, 0.1234, 0.1261],
-[-1.3936, -1.3981, -1.4027],
-[0.4997, 0.5071, 0.5146]]
+# SM Wilson coefficients at mu = 1.3 GeV (N_f = 3, NDR-MSbar)
+# for alpha_s(M_Z) = [0.1176, 0.1183, 0.1190].
+# NLO in QCD x QED as in hep-ph/9512380 and arXiv:2005.05978
+# (mu_W = mu_t = M_W, mu_b = 4.2 GeV, mu_c = 1.3 GeV), with the running of
+# alpha_s as in flavio, m_t(M_W) = 172.55 GeV, M_W = 80.362 GeV and
+# s2w = 0.23121. y7-y10 include the NNLO QCD matching corrections in the
+# form of the factors NNLO'/NLO of table 7 of arXiv:2005.05978.
+# At the inputs of arXiv:2005.05978, the NLO values of its table 7 are
+# reproduced within 1%.
+# y7-y10 are given as y_i/alpha, which do not depend on alpha at this order.
+_yz = [[-0.39307, -0.399045, -0.405159],
+[1.20151, 1.2053, 1.2092],
+[0.0268325, 0.0273768, 0.0279396],
+[-0.0543614, -0.0552247, -0.0561107],
+[0.00561436, 0.00539737, 0.00516041],
+[-0.0821997, -0.0841667, -0.0862156],
+[-0.0270454, -0.0268814, -0.0267178],
+[0.138079, 0.141397, 0.144845],
+[-1.31107, -1.31551, -1.3201],
+[0.397664, 0.404125, 0.410765]]
 _yz_rows = ["z1", "z2", "y3", "y4", "y5", "y6", "y7/al", "y8/al", "y9/al", "y10/al",]
 # inter- & extrapolating alpha_s dependence
-wcsm = scipy.interpolate.interp1d([0.1179, 0.1185, 0.1191], _yz, fill_value="extrapolate")
+wcsm = scipy.interpolate.interp1d([0.1176, 0.1183, 0.1190], _yz, fill_value="extrapolate")
 
 
 def wilsoncoefficients_sm_fourquark(par, scale):
@@ -29,12 +37,20 @@ def wilsoncoefficients_sm_fourquark(par, scale):
     Currently only implemented for `scale=1.3`."""
     if scale != 1.3:
         raise ValueError("Wilson coefficients only implemented for scale=1.3")
-    flavio.citations.register("Buras:2015yba")
+    flavio.citations.register("Buchalla:1995vs")
+    flavio.citations.register("Aebischer:2020jto")
     wcarr = wcsm(par['alpha_s'])
     wc_dict = dict(zip(["z1", "z2", "y3", "y4", "y5", "y6",
                         "y7/al", "y8/al", "y9/al", "y10/al",], wcarr))
+    # alpha_e at mu = 1.3 GeV in the N_f = 3 theory, as in arXiv:2005.05978
+    alpha_e = flavio.physics.running.running.get_alpha_e(par, scale, nf_out=3)
     for k in ['y7', 'y8', 'y9', 'y10']:
-        wc_dict[k] = wc_dict.pop('{}/al'.format(k)) / 128
+        wc_dict[k] = wc_dict.pop('{}/al'.format(k)) * alpha_e
+    # uncertainty due to higher-order corrections to y3-y10: a common relative factor.
+    # The variations of the individual y_i with the matching scales are
+    # strongly correlated, so they must not be varied independently.
+    for k in ['y3', 'y4', 'y5', 'y6', 'y7', 'y8', 'y9', 'y10']:
+        wc_dict[k] = wc_dict[k] * (1 + par['delta_epsp_SM'])
     return wc_dict
 
 

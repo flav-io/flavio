@@ -403,25 +403,22 @@ BR(Lambda(1520)->NKbar)_exp: 0.45 +- 0.01
 # Parameters needed for eps'/eps
 eps_K: 2.228(11)e-3
 omega+: (4.53 ± 0.02) 1e-2
-Omegahat_eff: (14.8 ± 8.0) 1e-2
+Omegahat_eff: (29 ± 7) 1e-2  # arXiv:2005.08976 (nonet scheme); octet scheme: (17.0 ± 9.1) 1e-2, arXiv:1911.01359
 epsp a: 1.017
+# relative uncertainty of the SM Wilson coefficients y_3-y_10 due to higher-order corrections; its size is the
+# variation of eps'/eps with the matching scales mu_W and mu_c in arXiv:2005.05978
+# (+0.5/-0.7 and +0.2/-0.5 on 13.9, in units of 1e-4)
+delta_epsp_SM: 0 ± 0.06
 # convention h=1!
 ReA0(K->pipi): 27.12e-8
 ReA2(K->pipi): 1.208e-8
-# arXiv:1505.07863 table S II
-# scaled to mu=1.3, rescaled by 1/h=1/sqrt(3/2)
-Kpipi M0 3: -0.0326(532)(96)
-Kpipi M0 4:  0.218(76)(53)
-Kpipi M0 5: -0.146(39)(38)
-Kpipi M0 6: -0.277(79)(74)
-Kpipi M0 7:  0.127(30)(43)
-Kpipi M0 8:  1.26(5)(33)
-Kpipi M0 9: -0.161(44)(40)
-Kpipi M2 7:  0.0996(42)(58)
-Kpipi M2 8:  0.684(23)(25)
-Kpipi M2 9:  0.0132(2)(5)
-# from arXiv:1803.08052
-# using naive 30% uncertainty
+# SM matrix elements Kpipi M0 3-9 and Kpipi M2 7-9: see parameters_correlated.yml
+# from arXiv:1803.08052 (dual QCD), using naive 30% uncertainty.
+# <Q_g^->_0 in GeV^2, Q_g^- = g_s/(16 pi^2) (sbar_L sigma.G d_R - sbar_R sigma.G d_L): the paper gives
+# the formula <pi pi|Q_g^-|K^0> = i (9/22) (m_pi^2/Lambda_chi^2) f_pi r(mu) (section 5.1), not a value;
+# with Lambda_chi = 1.09 GeV, r(1 GeV) = 3.75 GeV (its inputs), m_pi = 139.6 MeV and f_pi = 130.4 MeV
+# it is 0.00328.  In the convention of arXiv:1808.00466 (table 5), O_8g = m_s (sbar sigma T^A P_L d) G^A,
+# this is <O_8g>_0 = -(8 pi^2 m_s/g_s) <Q_g^->_0 = -0.013 GeV^3 at 1.3 GeV.
 Kpipi M0 g-: 0.0033(10)
 # NP matrix elements from dual QCD Aebischer/Buras/Gerard arXiv:1807.01709
 # for SD basis with mu = 1.3 GeV
