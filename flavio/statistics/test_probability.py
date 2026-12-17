@@ -240,6 +240,26 @@ class TestProbability(unittest.TestCase):
                             err = np.abs((pdf_gcp - pdf_ggcp)/pdf_gcp)
                             self.assertLess(err, 1e-3, msg=f'x={x}, pdf_gcp={pdf_gcp}, pdf_ggcp={pdf_ggcp}')
 
+    def test_counting_process_zero_counts(self):
+        # Check the density at zero, in the first grid interval and beyond it.
+        x = np.array([0, 0.01, 1])
+        counts = dict(counts_total=0, counts_background=0)
+        expected = GammaCountingProcess(**counts)
+        for background_std in [0, 0.001]:
+            with self.subTest(background_std=background_std):
+                with self.assertWarns(UserWarning):
+                    p = GeneralGammaCountingProcess(**counts,
+                                                    background_std=background_std)
+                npt.assert_allclose(p.logpdf(x), expected.logpdf(x), atol=1e-4)
+
+    def test_general_gamma_limit_zero_counts(self):
+        args = dict(counts_total=0, counts_background=0,
+                    limit=2e-5, confidence_level=0.68)
+        expected = GammaUpperLimit(**args)
+        with self.assertWarns(UserWarning):
+            p = GeneralGammaUpperLimit(**args, background_std=0)
+        npt.assert_allclose(p.scale_factor, expected.scale_factor, rtol=1e-3)
+
     def test_general_gamma_positive(self):
         import warnings
         # check that GeneralGammaDistributionPositive can be instantiated

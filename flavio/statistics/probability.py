@@ -1097,6 +1097,7 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
                                                        loc = loc_scaled,
                                                        scale = 1)
             num_unscaled = NumericalDistribution.from_pd(gamma_unscaled)
+            x, y = num_unscaled.x, num_unscaled.y_norm
         else:
             # define a gamma distribution (with x>loc, not x>0!) and convolve
             # it with a Gaussian
@@ -1105,18 +1106,18 @@ class GeneralGammaDistributionPositive(NumericalDistribution):
                                                scale = 1)
             norm_bg = NormalDistribution(0, self.gaussian_standard_deviation)
             num_unscaled = convolve_distributions([gamma_unscaled, norm_bg], central_values='sum')
-        # now that we have convolved, add the mirrored values from below x=loc and
-        # then cut off anything below x=0
-        x = num_unscaled.x
-        y = num_unscaled.y_norm
-        if loc_scaled in x:
-            to_mirror = y[x<=loc_scaled][::-1]
-            y_pos = y[len(to_mirror)-1:len(to_mirror)*2-1]
-            y[len(to_mirror)-1:len(to_mirror)*2-1] += to_mirror[:len(y_pos)]
-        else:
-            to_mirror = y[x<loc_scaled][::-1]
-            y_pos = y[len(to_mirror):len(to_mirror)*2]
-            y[len(to_mirror):len(to_mirror)*2] += to_mirror[:len(y_pos)]
+            x, y = num_unscaled.x, num_unscaled.y_norm
+            # Only the convolution spreads probability below x=loc.
+            # Mirroring the unconvolved gamma would double its density at loc.
+            if loc_scaled in x:
+                to_mirror = y[x<=loc_scaled][::-1]
+                y_pos = y[len(to_mirror)-1:len(to_mirror)*2-1]
+                y[len(to_mirror)-1:len(to_mirror)*2-1] += to_mirror[:len(y_pos)]
+            else:
+                to_mirror = y[x<loc_scaled][::-1]
+                y_pos = y[len(to_mirror):len(to_mirror)*2]
+                y[len(to_mirror):len(to_mirror)*2] += to_mirror[:len(y_pos)]
+        # cut off anything below x=0
         y = y[x >= 0]
         x = x[x >= 0]
         if x[0] != 0:  #  make sure the PDF at 0 exists
