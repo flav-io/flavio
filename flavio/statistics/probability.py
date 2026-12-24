@@ -848,6 +848,12 @@ class GammaUpperLimit(GammaCountingProcess):
         - `counts_total`: observed total number (signal and background) of counts.
         - `counts_background`: expected mean number of expected background counts
         - `counts_signal`: mean observed number of signal events
+
+        Of the three parameters `counts_total`, `counts_background`, and
+        `counts_signal`, only two must be specified. The third one will
+        be determined from the relation
+
+        `counts_total = counts_signal + counts_background`
         """
         if confidence_level > 1 or confidence_level < 0:
             raise ValueError("Confidence level should be between 0 and 1")
@@ -866,7 +872,8 @@ class GammaUpperLimit(GammaCountingProcess):
         super().__init__(
             scale_factor=scale_factor,
             counts_total=counts_total,
-            counts_background=counts_background)
+            counts_background=counts_background,
+            counts_signal=counts_signal)
 
     def __repr__(self):
         return ('flavio.statistics.probability.GammaUpperLimit'

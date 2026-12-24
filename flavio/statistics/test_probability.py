@@ -164,6 +164,20 @@ class TestProbability(unittest.TestCase):
         with self.assertRaises(KeyError):
             class_from_string['nonexistent_dist']
 
+    def test_gamma_limit_counts_pairs(self):
+        # any two of the three counts must be enough
+        ref = GammaUpperLimit(counts_total=30, counts_background=10,
+                              limit=2e-5, confidence_level=0.68)
+        for kwargs in [dict(counts_total=30, counts_signal=20),
+                       dict(counts_background=10, counts_signal=20),
+                       dict(counts_total=30, counts_background=10, counts_signal=20)]:
+            p = GammaUpperLimit(limit=2e-5, confidence_level=0.68, **kwargs)
+            self.assertEqual(p.counts_total, 30)
+            self.assertEqual(p.counts_background, 10)
+            self.assertEqual(p.counts_signal, 20)
+            self.assertAlmostEqual(p.scale_factor, ref.scale_factor, delta=1e-12)
+            self.assertAlmostEqual(p.cdf(2e-5), 0.68, delta=0.0001)
+
     def test_gamma_limit(self):
         p = GammaUpperLimit(counts_total=30, counts_background=10,
                             limit=2e-5, confidence_level=0.68)
