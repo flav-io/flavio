@@ -74,7 +74,7 @@ def getF1(s, par, B, ff, ff0, lep, wc):
     bq = meson_quark[B]
     label = bq+lep+lep
     fftv, ffta = getfft(s, par, B, ff, ff0, lep, wc)
-    return (abs(wc['C9_'+label])**2 + abs(wc['C10_'+label])**2)*ff['v']**2 + 4*mbh**2/s**2*abs(wc['C7_'+bq]*fftv)**2 + 4*mbh/s*ff['v']*_Re(wc['C7_'+bq]*ffta*_Co(wc['C9_'+label]))
+    return (abs(wc['C9_'+label])**2 + abs(wc['C10_'+label])**2)*ff['v']**2 + 4*mbh**2/s**2*abs(wc['C7_'+bq]*fftv)**2 + 4*mbh/s*ff['v']*_Re(wc['C7_'+bq]*fftv*_Co(wc['C9_'+label]))
 
 def getF2(s, par, B, ff, ff0, lep, wc):
     flavio.citations.register("Melikhov:2004mk")
@@ -130,7 +130,7 @@ def dG2dsMN(s, par, B, ff, ff0, lep, wc):
     bq = meson_quark[B]
     label = bq+lep+lep
     pref = 16*prefactor(s, par, B, ff, lep, wc)*(par['f_'+B]/par['m_'+B]*abs(wc['C10_'+label])*mlh)**2/(1-s)
-    return pref*(-8*sqrt(s-4*mlh**2)*sqrt(s)+4*atanh(sqrt(1-4*mlh**2/s))*(1+s-mlh**2*(1-s)**2))
+    return pref*(-8*sqrt(s-4*mlh**2)*sqrt(s)+8*atanh(sqrt(1-4*mlh**2/s))*(1+s**2-4*mlh**2))
 
 def dG12dsMN(s, par, B, ff, ff0, lep, wc):
     flavio.citations.register("Melikhov:2004mk")
