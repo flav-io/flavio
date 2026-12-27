@@ -81,8 +81,41 @@ class TestRunning(unittest.TestCase):
             flavio.physics.running.masses.mKS2mMS(1.15, 3, get_alpha(par_ks, 1.15)['alpha_s'], Mu=1, nl=2),
             1.329, delta=0.01)
         # MSbar -> KS conversion
-        self.assertAlmostEqual(get_mb_KS(par_ks, 1.), 4.553, delta=0.01)
+        self.assertAlmostEqual(
+            flavio.physics.running.masses.mMS2mKS(4.183, 4, get_alpha(par_ks, 4.55)['alpha_s'], Mu=1, nl=3),
+            4.553, delta=0.005)
+        self.assertAlmostEqual(get_mb_KS(par_ks, 1.), 4.553, delta=0.015)
         self.assertAlmostEqual(get_mc_KS(par_ks, 1.), 1.091, delta=0.13) # this is satisfied poorly!
+
+    def test_ksmass_inversion_order(self):
+        # Verify mMS2mKS inverts mKS2mMS to O(alpha_s^nl), so the round-trip
+        # residual scales as O(alpha_s^(nl+1)) for nl = 1, 2, 3.
+        for m, nf in ((4.18, 4), (1.275, 3)):
+            m_ks0 = flavio.physics.running.masses.mMS2mKS(m, nf, 0.2, Mu=1.0, nl=0)
+            self.assertEqual(m_ks0, m)
+            self.assertEqual(
+                flavio.physics.running.masses.mKS2mMS(m_ks0, nf, 0.2, Mu=1.0, nl=0),
+                m,
+            )
+            for nl in (1, 2, 3):
+                errs = []
+                for a in (0.05, 0.025):
+                    m_ks = flavio.physics.running.masses.mMS2mKS(m, nf, a, Mu=1.0, nl=nl)
+                    m_back = flavio.physics.running.masses.mKS2mMS(m_ks, nf, a, Mu=1.0, nl=nl)
+                    errs.append(abs(m_back / m - 1.0))
+                order = np.log2(errs[0] / errs[1])
+                self.assertAlmostEqual(order, nl + 1, delta=0.15)
+        # Bidirectional round-trip accuracy at physical b-quark scale (nl=3)
+        m_ms_back = flavio.physics.running.masses.mKS2mMS(
+            flavio.physics.running.masses.mMS2mKS(4.18, 4, 0.226, Mu=1.0, nl=3),
+            4, 0.226, Mu=1.0, nl=3,
+        )
+        self.assertAlmostEqual(m_ms_back / 4.18, 1.0, delta=1.5e-3)
+        m_ks_back = flavio.physics.running.masses.mMS2mKS(
+            flavio.physics.running.masses.mKS2mMS(4.55, 4, 0.226, Mu=1.0, nl=3),
+            4, 0.226, Mu=1.0, nl=3,
+        )
+        self.assertAlmostEqual(m_ks_back / 4.55, 1.0, delta=1.5e-3)
 
     def test_mb1S(self):
         par = flavio.default_parameters.get_central_all()

@@ -37,13 +37,15 @@ def mKS2mMS(M, Nf, asM, Mu, nl):
 
 def mMS2mKS(MS, Nf, asM, Mu, nl):
     def convert(M):
+        c1 = (asM/pi) * fKsFromMs1(Mu, M, Nf)
+        c2 = (asM/pi)**2 * fKsFromMs2(Mu, M, Nf)
+        c3 = (asM/pi)**3 * fKsFromMs3(Mu, M, Nf)
         s = np.zeros(4)
         s[0] = 1.
-        s[1] = -(asM/pi) * fKsFromMs1(Mu, M, Nf)
-        s[2] = -(asM/pi)**2 * fKsFromMs2(Mu, M, Nf)
-        # properly invert the relation to O(asM**2)
-        s[2] = s[2] + s[1]**2
-        s[3] = -(asM/pi)**3 * fKsFromMs3(Mu, M, Nf)
+        s[1] = -c1
+        # properly invert the relation to O(asM**3)
+        s[2] = -c2 + c1**2
+        s[3] = -c3 + 2 * c1 * c2 - c1**3
         r = s[:nl+1].sum()
         return MS * r
     # iterate twice
