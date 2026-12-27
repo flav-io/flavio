@@ -40,3 +40,11 @@ class TestPll(unittest.TestCase):
         for ll in ['taumu', 'mutau']:
             obs = 'BR(eta_b(1S)->' + ll + ')'
             self.assertAlmostEqual(flavio.np_prediction(obs, wc_V) / flavio.np_prediction(obs, wc_A), ratio, places=3)
+
+    def test_combined(self):
+        for l1, l2 in [('e', 'mu'), ('e', 'tau'), ('mu', 'tau')]:
+            sector = {'emu': 'mue', 'etau': 'taue', 'mutau': 'taumu'}[l1 + l2]
+            wc = Wilson({'CSRR_' + sector + 'cc': 1e-2}, scale=2., eft='WET', basis='flavio')
+            br = sum(flavio.np_prediction('BR(eta_c(1S)->' + ll + ')', wc) for ll in [l1 + l2, l2 + l1])
+            for ll in [l1 + l2 + ',' + l2 + l1, l2 + l1 + ',' + l1 + l2]:
+                self.assertAlmostEqual(flavio.np_prediction('BR(eta_c(1S)->' + ll + ')', wc) / br, 1, places=6)
