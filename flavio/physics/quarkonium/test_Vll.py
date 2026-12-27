@@ -29,3 +29,15 @@ class TestVll(unittest.TestCase):
         wc,br=Wilson({'CTRR_tauecc' : 1e-2},scale=2.,eft='WET',basis='flavio'),0.09791
         self.assertAlmostEqual(flavio.np_prediction('BR(J/psi->taue)',wc), br,delta=0.01*br)
         self.assertAlmostEqual(flavio.np_prediction('R(J/psi->taue)',wc), flavio.np_prediction('BR(J/psi->taue)',wc)/flavio.np_prediction('BR(J/psi->ee)',wc),delta=0.001*br)
+
+    def test_interference(self):
+        # reference values: sum over spins of the amplitude from explicit Dirac traces
+        for wcs, br in [
+            ({'CTRR_tauecc': 1e-2, 'Cgamma_taue': 1e-1}, 0.0093643),
+            ({'CVLL_tauecc': 1e-2, 'CTRR_tauecc': 1e-2}, 0.16040),
+            ({'CVLL_tauecc': 1e-2, 'Cgamma_taue': 1e-1}, 0.019422),
+        ]:
+            wc = Wilson(wcs, scale=2., eft='WET', basis='flavio')
+            for ll in ['taue', 'etau']:
+                with self.subTest(wcs=wcs, ll=ll):
+                    self.assertAlmostEqual(flavio.np_prediction('BR(J/psi->' + ll + ')', wc), br, delta=0.01*br)
