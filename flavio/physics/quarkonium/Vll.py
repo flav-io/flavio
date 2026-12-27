@@ -36,8 +36,8 @@ def getVT_lfv(wc_obj,par,V,Q,l1,l2):
         ll=wc_sector[(l1,l2)]
     VL=fV*mV*(wc['CVLL_'+ll+qq] + wc['CVLR_'+ll+qq]) 
     VR=fV*mV*(wc['CVRR_'+ll+qq] + wc['CVLR_'+qq+ll]) 
-    TR=fV_T*mV*wc['CTRR_'+l1+l2+qq] - ee*Q *fV*wc['Cgamma_'+l2+l1] 
-    TL=(fV_T*mV*wc['CTRR_'+l2+l1+qq] - ee*Q *fV*wc['Cgamma_'+l1+l2]).conjugate()
+    TR=fV_T*mV*wc['CTRR_'+l1+l2+qq] - ee*Q *fV*wc['Cgamma_'+l1+l2] 
+    TL=(fV_T*mV*wc['CTRR_'+l2+l1+qq] - ee*Q *fV*wc['Cgamma_'+l2+l1]).conjugate()
     if ll==l2+l1: 
         VL=VL.conjugate()
         VR=VR.conjugate()
@@ -83,6 +83,7 @@ def Vll_br(wc_obj, par,V,Q, l1,l2):
     y2=ml2/mV
     y1s=y1**2
     y2s=y2**2
+    # The final state is l1^+ l2^-, i.e. i=l2 and j=l1 in 2207.10913.
     if l1==l2:
         VL,VR,TL,TR = getVT_lfc(wc_obj,par,V,Q,l1)
     else:
@@ -91,7 +92,7 @@ def Vll_br(wc_obj, par,V,Q, l1,l2):
 
     ampSquared_V = (np.abs(VL)**2+np.abs(VR)**2 )/12. *(2-y1s-y2s-(y1s-y2s)**2)+y1*y2*(VL*VR.conjugate()).real
     ampSquared_T= 4./3.*(np.abs(TL)**2+np.abs(TR)**2) * (1+y1s+y2s-2*(y1s-y2s)**2) +16.*y1*y2*(TR*TL.conjugate()).real
-    ampSquared_VT = 2*y1*(1+y2s-y1s)*(VR*TR.conjugate()+VL*TL.conjugate()).real + 2*y2*(1+y1s-y2s)*(VL*TR.conjugate()+VR*TL.conjugate()).real
+    ampSquared_VT = 2*y2*(1+y1s-y2s)*(VR*TR.conjugate()+VL*TL.conjugate()).real + 2*y1*(1+y2s-y1s)*(VL*TR.conjugate()+VR*TL.conjugate()).real
     
     return tauV*mV/(16.*np.pi) * np.sqrt(lambda_K(1,y1s,y2s)) * (ampSquared_V+ampSquared_T+ampSquared_VT)
 

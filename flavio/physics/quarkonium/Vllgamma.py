@@ -34,8 +34,8 @@ def getWC_lfv(wc_obj,par,V,Q,l1,l2,CeFFij,CeFFji,CeFFtildeij,CeFFtildeji):
         ll=wc_sector[(l1,l2)]
     VR=fV*mV*(wc['CVRR_'+ll+qq] + wc['CVLR_'+qq+ll]) 
     VL=fV*mV*(wc['CVLL_'+ll+qq] + wc['CVLR_'+ll+qq]) 
-    TR=fV_T*mV*wc['CTRR_'+l1+l2+qq] - ee*Q *fV*wc['Cgamma_'+l2+l1] 
-    TL=(fV_T*mV*wc['CTRR_'+l2+l1+qq] - ee*Q *fV*wc['Cgamma_'+l1+l2]).conjugate()
+    TR=fV_T*mV*wc['CTRR_'+l1+l2+qq] - ee*Q *fV*wc['Cgamma_'+l1+l2] 
+    TL=(fV_T*mV*wc['CTRR_'+l2+l1+qq] - ee*Q *fV*wc['Cgamma_'+l2+l1]).conjugate()
     SR=2.*mV*fV*(wc['CSRR_'+l1+l2+qq]+wc['CSRL_'+l1+l2+qq])
     SL=2.*mV*fV*(wc['CSRL_'+l2+l1+qq]+wc['CSRR_'+l2+l1+qq]).conjugate()   
     PR=2.*mV*fV*(wc['CSRR_'+l1+l2+qq]-wc['CSRL_'+l1+l2+qq])
@@ -117,14 +117,15 @@ def Vllgamma_br(wc_obj, par,V,Q, l1,l2,CeFFij,CeFFji,CeFFtildeij,CeFFtildeji):
     PPtilde= (PL*PtildeL.conjugate() + PR*PtildeR.conjugate()).imag
 
    
+    # The final state is l1^+ l2^-, i.e. i=l2 and j=l1 in 2207.10913.
     if ml1<ml2:
         y=ml2/mV
-        I_AP=-(AL*PR.conjugate()+AR*PL.conjugate()).real
-        I_APtilde=-(AL*PtildeR.conjugate()+AR*PtildeL.conjugate()).imag
-    elif ml2<ml1:
-        y=ml1/mV
         I_AP=(AL*PL.conjugate()+AR*PR.conjugate()).real
         I_APtilde=(AL*PtildeL.conjugate()+AR*PtildeR.conjugate()).imag
+    elif ml2<ml1:
+        y=ml1/mV
+        I_AP=-(AL*PR.conjugate()+AR*PL.conjugate()).real
+        I_APtilde=-(AL*PtildeR.conjugate()+AR*PtildeL.conjugate()).imag
     else:
         print("The case of non-hierarchical masses is not implemented.")
 
