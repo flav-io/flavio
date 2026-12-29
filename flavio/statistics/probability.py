@@ -155,6 +155,10 @@ class UniformDistribution(ProbabilityDistribution):
 
         central_value = 5 and half_range = 3 leads to the range [2, 8].
         """
+        if not math.isfinite(central_value):
+            raise ValueError('central_value must be finite.')
+        if not math.isfinite(half_range) or half_range <= 0:
+            raise ValueError('half_range must be finite and positive.')
         self.half_range = half_range
         self.range = (central_value - half_range,
                       central_value + half_range)
@@ -168,6 +172,8 @@ class UniformDistribution(ProbabilityDistribution):
         return np.random.uniform(self.range[0], self.range[1], size)
 
     def _logpdf(self, x):
+        if math.isnan(x):
+            return np.nan
         if x < self.range[0] or x >= self.range[1]:
             return -np.inf
         else:
@@ -198,11 +204,13 @@ class DiscreteUniformDistribution(ProbabilityDistribution):
         - highest_value: highest integer value `b`
         - central_value (optional): integer within [a,b]. Default is int((a+b)/2)
         """
-        if central_value and (
+        if lowest_value > highest_value:
+            raise ValueError('lowest_value must not exceed highest_value.')
+        if central_value is not None and (
             central_value > highest_value
             or central_value < lowest_value
         ):
-            raise ValueError('`central_value` must in the interval [`lowest_value`, `highest_value`].')
+            raise ValueError('`central_value` must be in the interval [`lowest_value`, `highest_value`].')
         central_value = int((lowest_value+highest_value)/2) if central_value is None else int(central_value)
         self.lowest_value = int(lowest_value)
         self.highest_value = int(highest_value)
@@ -219,6 +227,8 @@ class DiscreteUniformDistribution(ProbabilityDistribution):
         return np.random.randint(self.support[0], self.support[1]+1, size=size)
 
     def _logpdf(self, x):
+        if math.isnan(x):
+            return np.nan
         if x in self.range:
             return -np.log(len(self.range))
         else:
