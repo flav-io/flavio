@@ -143,6 +143,27 @@ class TestProbability(unittest.TestCase):
             npt.assert_array_almost_equal(p.logpdf([1., 2.]),
                                           [p.logpdf(1.), p.logpdf(2.)])
 
+    def test_uniform_nan_likelihood(self):
+        for p in (UniformDistribution(0, 1), DiscreteUniformDistribution(-1, 1)):
+            with self.subTest(distribution=p):
+                self.assertTrue(np.isnan(p.logpdf(np.nan)))
+                npt.assert_equal(p.delta_logpdf([0, np.nan, 2]), [0, np.nan, -np.inf])
+
+    def test_uniform_invalid_range(self):
+        for width in (0, -1, np.nan, np.inf):
+            with self.assertRaises(ValueError):
+                UniformDistribution(0, width)
+        with self.assertRaises(ValueError):
+            UniformDistribution(np.nan, 1)
+        npt.assert_equal(UniformDistribution(0, 1).delta_logpdf([-1, 1]), [0, -np.inf])
+
+    def test_discrete_uniform_invalid_range(self):
+        with self.assertRaises(ValueError):
+            DiscreteUniformDistribution(3, 1)
+        with self.assertRaises(ValueError):
+            DiscreteUniformDistribution(1, 3, central_value=0)
+        self.assertEqual(DiscreteUniformDistribution(0, 0, central_value=0).logpdf(0), 0)
+
     def test_delta_logpdf_exclude_none(self):
         p = NormalDistribution(1, 2)
         self.assertAlmostEqual(p.delta_logpdf(2., exclude=None),
